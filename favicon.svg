@@ -1,4 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -237.5 985 985">
+<!-- The mark is ~1.9:1, so on its own it renders as a thin smear at 16px. The
+     rounded-square badge gives it a solid silhouette to sit in and lets the
+     triangles run to 90% of the icon width. Colours are hardcoded on purpose:
+     a favicon is a standalone asset, it cannot read the page theme. #14151a is
+     the site's dark surface; it mirrors the dark-theme background token in
+     site.css and has to be kept in sync by hand. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -237.5 985 985" role="img" aria-label="lamulent">
   <rect x="-34" y="-237.5" width="985" height="985" rx="217" fill="#14151a" />
   <g stroke="#2b2b2b" stroke-width="8" stroke-linejoin="round">
     <polygon fill="#ef476f" points="20,307 230,307 125,487" />
