@@ -126,7 +126,11 @@
       padding: 1.5rem var(--pad);
     }
     .brand { display: flex; align-items: center; gap: 0.7rem; text-decoration: none; color: var(--ink); }
-    .brand .logo { height: 44px; width: auto; display: block; overflow: visible; }
+    .brand .logo { height: 44px; width: auto; display: block; overflow: visible;
+      /* Optical centring (from lamulent e6a45893): align-items centres the box,
+         but the mark's mass clusters low — lift it 4.9% of its own height so it
+         sits on the wordmark's centre line. Scales with the lockup. */
+      transform: translateY(-4.9%); }
     header .name { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
 
     nav { margin-left: auto; display: flex; align-items: center; gap: 2.5rem; }
@@ -163,28 +167,48 @@
       --color-dur: 0.4s;    /* fill sweep duration per triangle */
       --color-step: 0.11s;  /* stagger of the left-to-right color sweep */
     }
-    .tri {
-      stroke: var(--logo-stroke);
-      stroke-width: 7;
-      stroke-linejoin: round;
+    /* Logo intro (from lamulent e6a45893): a temporary coloured stroke outline
+       (.tri-intro) pops in per triangle, then hides when the fill sweep ends,
+       so the resting logo is clean filled triangles — no persistent seam. */
+    .tri-intro {
+      display: inline;
+      fill: none;
+      stroke: var(--c);
+      stroke-width: 2px;
+      vector-effect: non-scaling-stroke;
+      stroke-linejoin: miter;
+      stroke-miterlimit: 3;
+      clip-path: var(--tri-clip);
       transform-box: fill-box;
       transform-origin: center;
-      opacity: 0;
-      fill: var(--c);
-      fill-opacity: 0;                   /* start with no color, outline only */
+      pointer-events: none;
       animation:
-        triIn var(--pop-dur) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * var(--pop-step)) forwards,
-        colorIn var(--color-dur) ease calc(var(--pop-total) + var(--i) * var(--color-step)) forwards;
+        triIn var(--pop-dur) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * var(--pop-step)) backwards,
+        introDone 0s linear calc(var(--pop-total) + var(--i, 0) * var(--color-step) + var(--color-dur)) forwards;
+    }
+    .tri {
+      stroke: none;
+      fill: var(--c);
+      fill-opacity: 1;
+      transform-box: fill-box;
+      transform-origin: center;
+      animation:
+        triIn var(--pop-dur) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i, 0) * var(--pop-step)) backwards,
+        colorIn var(--color-dur) ease calc(var(--pop-total) + var(--i, 0) * var(--color-step)) backwards;
     }
     @keyframes triIn {
-      0%   { opacity: 0; transform: scale(0.2) rotate(-12deg); }
-      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+      from { opacity: 0; transform: scale(0.2) rotate(-12deg); }
+      to   { opacity: 1; transform: none; }
     }
     @keyframes colorIn {
-      0%   { fill-opacity: 0; }
-      100% { fill-opacity: 1; }
+      from { fill-opacity: 0; }
+      to   { fill-opacity: 1; }
+    }
+    @keyframes introDone {
+      to { visibility: hidden; }
     }
     @media (prefers-reduced-motion: reduce) {
+      .tri-intro { display: none; }
       .tri { animation: none; opacity: 1; fill-opacity: 1; }
     }
 
@@ -406,13 +430,20 @@
   <header>
     <a class="brand" href="/">
       <svg class="logo" viewBox="-10 -10 937 532" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="andrew smith logo">
-        <polygon class="tri" style="--i:0; --c:var(--c-pink)" points="20,307 230,307 125,487" />
-        <polygon class="tri" style="--i:1; --c:var(--c-mint)" points="249,115 147,292 352,292" />
-        <polygon class="tri" style="--i:2; --c:var(--c-orange)" points="433,23 333,196 533,196" />
-        <polygon class="tri" style="--i:3; --c:var(--c-purple)" points="332,211 535,211 433,386" />
-        <polygon class="tri" style="--i:4; --c:var(--c-teal)" points="553,224 451,400 655,400" />
-        <polygon class="tri" style="--i:5; --c:var(--c-yellow)" points="571,210 774,210 672,386" />
-        <polygon class="tri" style="--i:6; --c:var(--c-blue)" points="794,223 692,400 897,400" />
+        <polygon class="tri-intro" aria-hidden="true" style="--i:0; --c:var(--c-pink); --tri-clip:polygon(0% 0%, 100% 0%, 50% 100%) fill-box" points="26.093629,310.5 223.906371,310.5 125,480.053778" />
+        <polygon class="tri" style="--i:0; --c:var(--c-pink); --tri-clip:polygon(0% 0%, 100% 0%, 50% 100%) fill-box" points="26.093629,310.5 223.906371,310.5 125,480.053778" />
+        <polygon class="tri-intro" aria-hidden="true" style="--i:1; --c:var(--c-mint); --tri-clip:polygon(49.756098% 0%, 0% 100%, 100% 100%) fill-box" points="249.014775,121.984195 153.056514,288.5 345.913803,288.5" />
+        <polygon class="tri" style="--i:1; --c:var(--c-mint); --tri-clip:polygon(49.756098% 0%, 0% 100%, 100% 100%) fill-box" points="249.014775,121.984195 153.056514,288.5 345.913803,288.5" />
+        <polygon class="tri-intro" aria-hidden="true" style="--i:2; --c:var(--c-orange); --tri-clip:polygon(50% 0%, 0% 100%, 100% 100%) fill-box" points="433,29.993785 339.065772,192.5 526.934228,192.5" />
+        <polygon class="tri" style="--i:2; --c:var(--c-orange); --tri-clip:polygon(50% 0%, 0% 100%, 100% 100%) fill-box" points="433,29.993785 339.065772,192.5 526.934228,192.5" />
+        <polygon class="tri-intro" aria-hidden="true" style="--i:3; --c:var(--c-purple); --tri-clip:polygon(0% 0%, 100% 0%, 49.753695% 100%) fill-box" points="338.061089,214.5 528.908877,214.5 433.014914,379.023955" />
+        <polygon class="tri" style="--i:3; --c:var(--c-purple); --tri-clip:polygon(0% 0%, 100% 0%, 49.753695% 100%) fill-box" points="338.061089,214.5 528.908877,214.5 433.014914,379.023955" />
+        <polygon class="tri-intro" aria-hidden="true" style="--i:4; --c:var(--c-teal); --tri-clip:polygon(50% 0%, 0% 100%, 100% 100%) fill-box" points="553,230.980124 457.073708,396.5 648.926292,396.5" />
+        <polygon class="tri" style="--i:4; --c:var(--c-teal); --tri-clip:polygon(50% 0%, 0% 100%, 100% 100%) fill-box" points="553,230.980124 457.073708,396.5 648.926292,396.5" />
+        <polygon class="tri-intro" aria-hidden="true" style="--i:5; --c:var(--c-yellow); --tri-clip:polygon(0% 0%, 100% 0%, 49.753695% 100%) fill-box" points="577.043887,213.5 767.926292,213.5 672.014936,378.994105" />
+        <polygon class="tri" style="--i:5; --c:var(--c-yellow); --tri-clip:polygon(0% 0%, 100% 0%, 49.753695% 100%) fill-box" points="577.043887,213.5 767.926292,213.5 672.014936,378.994105" />
+        <polygon class="tri-intro" aria-hidden="true" style="--i:6; --c:var(--c-blue); --tri-clip:polygon(49.756098% 0%, 0% 100%, 100% 100%) fill-box" points="794.014775,229.984195 698.056514,396.5 890.913803,396.5" />
+        <polygon class="tri" style="--i:6; --c:var(--c-blue); --tri-clip:polygon(49.756098% 0%, 0% 100%, 100% 100%) fill-box" points="794.014775,229.984195 698.056514,396.5 890.913803,396.5" />
       </svg>
       <span class="name">andrew smith</span>
     </a>
