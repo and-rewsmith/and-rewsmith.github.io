@@ -21,7 +21,7 @@ export const THEMES = {
     surface: { enabled: true, colorLow: '#dde4ee', colorHigh: '#eef2f8', roughness: 0.97, metalness: 0.0 },
 
     // Graphite grid lines — the "pencil" of the sketch.
-    wireframe: { color: '#2a3038', opacity: 0.5 },
+    wireframe: { color: '#2a3038', opacity: 0.45 },
 
     // No glowing point cloud on this theme — the surface + grid carry it.
     points: { enabled: false, colorLow: '#ffffff', colorHigh: '#ffffff', size: 1, opacity: 0, additive: false },
@@ -45,20 +45,55 @@ THEMES.ebmDark = {
   ...THEMES.ebm,
   background: '#14151a',
   fog: { color: '#14151a', near: 130, far: 320 },
-  // Unlit page-coloured occluder (see terrain.js): no lighting, so the fill
-  // never deviates from the page — it exists only to hide the lines behind
-  // hills, exactly like the light theme's white-on-white fill. The tints sit
-  // symmetric around the page colour (#14151a): peaks a whisper lighter,
-  // valleys a whisper darker, the zero-plane rendering as the page itself.
-  surface: { ...THEMES.ebm.surface, unlit: true, colorLow: '#0c0d10', colorHigh: '#1c1d24' },
-  // Whitish cool-grey grid; lower opacity than the light theme so overlapping
-  // lines on the dark stage don't read as a busy tangle.
-  wireframe: { color: '#c3c8d2', opacity: 0.34 },
+  // Unlit fill (see terrain.js — toneMapped:false, so these hexes reach the
+  // screen verbatim): contour carved by shading, mirroring the light theme's
+  // contrast exactly. There, the disc is a slightly darker sheet than the
+  // page — flats a touch below page white, valleys coolest and darkest,
+  // peaks back up to ~page, nothing ever lighter than the page. Same here,
+  // inverted in lightness: valleys pool toward deep black (#07080c), the
+  // zero-plane sits a whisper below the page, peaks return to the page
+  // colour — and NOTHING renders lighter than the page: depth-as-darkness
+  // gives the contour, and anything lifted reads as a sheet laid over the
+  // page.
+  surface: { ...THEMES.ebm.surface, unlit: true, colorLow: '#050609', colorHigh: '#14151a' },
+  // Whitish cool-grey grid; much lower opacity than the light theme — light-
+  // on-dark lines read far louder than dark-on-light. Kept UNIFORM across
+  // nearly the whole disc, like the light theme's ink: a dim band that starts
+  // mid-disc turns the interior into a bright plate fading at the edges — a
+  // spotlight — and the disc stops feeling like part of the page. So the
+  // base opacity is low everywhere, and edgeDim (see terrain.js) trims only
+  // the narrow rim zone where grazing-angle line stacking would otherwise
+  // sum to a white haze on the near-black page.
+  //
+  // The grid is also dark mode's ONLY dim-viewing channel: the fill's whole
+  // tonal range sits below the page colour, i.e. in the bottom ~20 8-bit
+  // steps a dimmed screen crushes first, so on a dim display the lines are
+  // what keeps the landscape legible at all. 0.25 is that balance — tuned
+  // down from 0.30 for bright rooms, up from 0.17 after dim-light review,
+  // then up again from 0.22 because dark reads fainter than light at the
+  // same alpha on the same monitor. Thin lines can afford brightness a
+  // broad wash can't.
+  //
+  // DON'T chase light mode's contrast number here. Light's ink over its fill
+  // is 2.46:1 and this is 1.76:1, but matching them was tried side by side
+  // (0.28/#d0d5df + edgeDim.start out at 0.80R, ~2.03:1) and reverted: the
+  // brighter, more-uniform grid made the disc read as a plate laid over the
+  // page rather than part of it, and it visibly worsened the shimmer. Thin
+  // light-on-dark lines crawl because AA coverage jitter lands on the steep
+  // part of the sRGB curve near black — adjacent pixels along one line differ
+  // ~2.5x in luminance there vs ~1.2x in light mode — so every step brighter
+  // costs static. Parity in contrast is not parity in appearance; trust the eye.
+  wireframe: { color: '#c3c8d2', opacity: 0.25, edgeDim: { start: 0.72, end: 0.96, level: 0.6 } },
   ball: { ...THEMES.ebm.ball, line: '#9aa3b4' },
-  // Muted light-grey contact blob, normal blending — a dark shadow vanishes
-  // on the near-black ground, and additive reads as a glow. This sits between:
-  // a soft matte halo that grounds the ball without glowing.
-  shadow: { color: '#8b93a3', opacity: 0.3, additive: false },
+  // True contact shadow, same story as the light theme: ball blocks light,
+  // ground darkens, ball has weight. This used to be impossible — the old
+  // fill rendered valleys below ~#0f0f13 (tone-mapping crush), leaving a dark
+  // blob nothing to subtract — and the light-grey halo compromise dates from
+  // then. With the ground now rendering as the page (#14151a) there is room
+  // to darken, and a brightening halo would be the one light-on-dark wash
+  // left in the scene. Near-black with the page's cool hue, not #000 (reads
+  // as a hole punched in the page).
+  shadow: { color: '#07080b', opacity: 0.45, additive: false },
 };
 
 // World + simulation tunables. Distances are in scene units; the terrain spans
@@ -91,23 +126,27 @@ export const CONFIG = {
     ampJitter: 0.4,      // how much each rises/sinks over time
   },
 
+  // Depth taper: scale each feature's height by where its centre sits front↔back
+  // (the camera is on +Z, so +Z is nearest). Front hills are kept short so they
+  // never rise up and hide the ball; back hills can go taller so the landscape
+  // still reads dramatic. Applied per-feature by its centre z, so the analytic
+  // gradient the ball rides stays exact. Set to null to disable.
+  depthTaper: {
+    front: 0.5,          // height scale for features nearest the camera (+ref)
+    back: 1.15,          // height scale for features farthest away (−ref)
+    ref: 42,             // z at which front/back reach their extremes (clamped)
+  },
+
   // --- Ball physics (a state descending the energy gradient) ---
   ball: {
     radius: 3.8,
     gravity: 230,      // pulls the ball down-slope (scales gradient → acceleration)
     friction: 3.4,     // velocity damping per second — settles smoothly, no ping-pong
-    maxSpeed: 52,      // clamp to keep it in the dish
-    flickScale: 1.0,   // multiplier on release velocity from a drag
+    maxSpeed: 68,      // clamp to keep it in the dish (high enough that a hard throw isn't chopped)
+    flickScale: 1.5,   // multiplier on release velocity from a drag — throws carry real momentum
     spin: true,        // roll the ball to match motion
     edgePush: 225,     // hidden inward force strength (higher = tilts inward more firmly)
     edgePower: 0.7,    // falloff exponent; <1 = wider band (felt further from the rim)
-  },
-
-  // --- Idle auto-demo ---
-  idle: {
-    delay: 3.5,        // seconds of no interaction before the demo kicks in
-    impulseEvery: [3.5, 6], // seconds between gentle nudges
-    impulse: 16,       // strength of each nudge
   },
 
   // --- Camera (fixed, fairly top-down so wells stay visible) ---

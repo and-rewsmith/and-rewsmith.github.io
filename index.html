@@ -41,6 +41,15 @@
   }
   </script>
   <link rel="modulepreload" href="/elevation/vendor/three.module.min.js" />
+  <!-- Preload the hero's own modules (terrain/ball/tilt) so first paint of the
+       interactive landscape doesn't wait on a waterfall of module fetches. -->
+  <link rel="modulepreload" href="/elevation/embed.js" />
+  <link rel="modulepreload" href="/elevation/widget.js" />
+  <link rel="modulepreload" href="/elevation/config.js" />
+  <link rel="modulepreload" href="/elevation/terrain.js" />
+  <link rel="modulepreload" href="/elevation/ball.js" />
+  <link rel="modulepreload" href="/elevation/tilt.js" />
+  <link rel="modulepreload" href="/elevation/vendor/addons/environments/RoomEnvironment.js" />
 
   <!-- Set the theme before first paint (no flash). URL ?theme= overrides
        (handy for previews/tests), then the saved toggle choice; default light. -->
