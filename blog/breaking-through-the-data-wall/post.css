@@ -46,16 +46,6 @@ header .name { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
 nav { margin-left: auto; display: flex; align-items: center; gap: 2.5rem; }
 nav a { color: var(--ink); text-decoration: none; font-size: 1.2rem; opacity: 0.6; transition: opacity 0.15s ease; }
 nav a:hover, nav a.here { opacity: 1; }
-.theme-toggle {
-  display: flex; align-items: center; justify-content: center;
-  width: 1.7rem; height: 1.7rem; padding: 0; background: none; border: 0; cursor: pointer;
-  color: var(--ink); opacity: 0.6; transition: opacity 0.15s ease; -webkit-tap-highlight-color: transparent;
-}
-.theme-toggle:hover { opacity: 1; }
-.theme-toggle svg { width: 1.2rem; height: 1.2rem; display: block; }
-.theme-toggle .icon-sun { display: none; }
-html[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
-html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
 /* Logo triangles: pop in with a staggered left-to-right colour sweep on page load (same as the home page). */
 :root { --pop-dur: 0.55s; --pop-step: 0.09s; --pop-total: 0.4s; --color-dur: 0.4s; --color-step: 0.11s; }
 .tri {
